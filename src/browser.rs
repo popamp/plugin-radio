@@ -164,15 +164,12 @@ struct Station {
     bitrate: u32,
     homepage: String,
     votes: u64,
-    hls: u8,
 }
 
 impl Station {
-    /// The station as a track; none for one the player cannot play, an
-    /// HLS stream.
+    /// The station as a track; none for one whose id is not a station's.
     fn track(self) -> Option<Track> {
-        let hls = self.hls != 0 || self.url_resolved.to_lowercase().contains(".m3u8");
-        if hls || !is_id(&self.stationuuid) {
+        if !is_id(&self.stationuuid) {
             return None;
         }
         let some = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
@@ -307,13 +304,11 @@ mod tests {
     }
 
     #[test]
-    fn a_station_the_player_cannot_play_is_left_out() {
-        let hls = STATION.replace(r#""hls":0"#, r#""hls":1"#);
-        let m3u8 = STATION.replace(r#""url_resolved":"https://icecast.anon.fm/radio""#, r#""url_resolved":"https://a.example/live.M3U8""#);
+    fn a_station_with_no_station_id_is_left_out_and_an_hls_one_kept() {
         let no_id = STATION.replace("b6fa9d93-97bf-48b0-8624-e8f84b817823", "../x");
-        for station in [hls, m3u8, no_id] {
-            assert_eq!(Node::parse("voted").unwrap().contents(&format!("[{station}]")).unwrap().tracks, [], "{station}");
-        }
+        assert_eq!(Node::parse("voted").unwrap().contents(&format!("[{no_id}]")).unwrap().tracks, []);
+        let hls = STATION.replace(r#""hls":0"#, r#""hls":1"#).replace("https://icecast.anon.fm/radio", "https://a.example/live.m3u8");
+        assert_eq!(Node::parse("voted").unwrap().contents(&format!("[{hls}]")).unwrap().tracks.len(), 1);
     }
 
     #[test]

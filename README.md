@@ -18,9 +18,8 @@ and format in the columns, which you may change; they go into playlists,
 take ratings and count plays. A spinner turns beside a folder while it
 opens. When a station plays, the plug-in asks radio-browser.info for its
 stream (which counts the listen, as the directory asks of programs),
-and Popamp plays it like any stream. Stations that only give HLS
-(`.m3u8`) are left out: Popamp does not play HLS. With no network a
-station is skipped, like a file on a disk that is not there.
+and Popamp plays it like any stream, HLS (`.m3u8`) ones too. With no
+network a station is skipped, like a file on a disk that is not there.
 
 It may connect only to `all.api.radio-browser.info`; the streams
 themselves are opened by Popamp. It runs no programs and reads no files.
