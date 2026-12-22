@@ -1,0 +1,24 @@
+id = "radio"
+name = "Internet radio"
+version = "1.0.0"
+api = "2.0"
+kind = "source"
+description = "Internet radio stations from radio-browser.info in the library, by genre, country and language, the most voted first."
+
+[source]
+slow = true
+
+[library]
+title = "Internet radio"
+columns = ["title", "genre", "country", "bitrate", "codec"]
+
+[permissions]
+net = ["all.api.radio-browser.info"]
+
+[[setting]]
+key = "stations"
+label = "Stations in a folder, the most voted first"
+type = "number"
+min = 50
+max = 5000
+default = "500"
