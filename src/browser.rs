@@ -164,6 +164,7 @@ struct Station {
     bitrate: u32,
     homepage: String,
     votes: u64,
+    hls: u8,
 }
 
 impl Station {
@@ -173,6 +174,7 @@ impl Station {
             return None;
         }
         let some = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
+        let hls = self.hls != 0 || self.url_resolved.to_lowercase().contains(".m3u8");
         let listed = |s: String| some(s.split(',').map(str::trim).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(", "));
         let mut extra = serde_json::Map::new();
         for (key, value) in [("country", some(self.country)), ("language", listed(self.language)), ("homepage", some(self.homepage))] {
@@ -184,12 +186,24 @@ impl Station {
         let meta = TrackMeta {
             title: some(self.name),
             genre: listed(self.tags),
-            codec: some(self.codec),
+            codec: format(&self.codec, hls),
             bitrate_kbps: Some(self.bitrate).filter(|b| *b > 0),
             extra: extra.into_iter().collect(),
             ..TrackMeta::default()
         };
         Some(Track { location: format!("{PREFIX}{}", self.stationuuid), meta })
+    }
+}
+
+/// The station's format as the column shows it: its codec, `HLS` after
+/// it for a station that sends pieces; the directory's `UNKNOWN` is none.
+fn format(codec: &str, hls: bool) -> Option<String> {
+    let codec = Some(codec.trim()).filter(|c| !c.is_empty() && !c.eq_ignore_ascii_case("unknown"));
+    match (codec, hls) {
+        (Some(c), true) => Some(format!("{c} HLS")),
+        (Some(c), false) => Some(c.to_string()),
+        (None, true) => Some("HLS".into()),
+        (None, false) => None,
     }
 }
 
@@ -308,7 +322,17 @@ mod tests {
         let no_id = STATION.replace("b6fa9d93-97bf-48b0-8624-e8f84b817823", "../x");
         assert_eq!(Node::parse("voted").unwrap().contents(&format!("[{no_id}]")).unwrap().tracks, []);
         let hls = STATION.replace(r#""hls":0"#, r#""hls":1"#).replace("https://icecast.anon.fm/radio", "https://a.example/live.m3u8");
-        assert_eq!(Node::parse("voted").unwrap().contents(&format!("[{hls}]")).unwrap().tracks.len(), 1);
+        let tracks = Node::parse("voted").unwrap().contents(&format!("[{hls}]")).unwrap().tracks;
+        assert_eq!(tracks[0].meta.codec.as_deref(), Some("MP3 HLS"));
+    }
+
+    #[test]
+    fn the_format_says_hls_and_not_unknown() {
+        assert_eq!(format("UNKNOWN", true).as_deref(), Some("HLS"));
+        assert_eq!(format("AAC", true).as_deref(), Some("AAC HLS"));
+        assert_eq!(format("unknown", false), None);
+        assert_eq!(format(" ", false), None);
+        assert_eq!(format("MP3", false).as_deref(), Some("MP3"));
     }
 
     #[test]
